@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>筋トレ一生継続チェッカー</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --success: #2ecc71;
+            --bg: #f4f7f6;
+            --text: #333;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        nav {
+            background: #fff;
+            width: 100%;
+            padding: 1rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-btn {
+            background: none;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            padding: 8px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .nav-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .container {
+            max-width: 600px;
+            width: 90%;
+            margin: 15px auto;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            box-sizing: border-box;
+        }
+
+        .hidden { display: none; }
+
+        /* カレンダー操作エリア */
+        .calendar-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .arrow-btn {
+            background: #eee;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .day-box {
+            border: 1px solid #f0f0f0;
+            border-radius: 8px;
+            padding: 8px 0;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .day-box.today {
+            border: 2px solid var(--primary);
+            background: #eef6ff;
+        }
+
+        .day-num { font-weight: bold; font-size: 0.8rem; }
+
+        input[type="checkbox"] {
+            width: 22px;
+            height: 22px;
+            margin: 0;
+        }
+
+        /* 曜日ラベル */
+        .dow { font-size: 0.7rem; color: #999; font-weight: bold; margin-bottom: 5px; }
+
+        /* メニュー設定 */
+        textarea {
+            width: 100%;
+            height: 250px;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+
+        .save-btn {
+            display: block;
+            width: 100%;
+            margin-top: 15px;
+            padding: 15px;
+            background: var(--success);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <button class="nav-btn active" id="btn-cal" onclick="showPage('calendar')">カレンダー</button>
+    <button class="nav-btn" id="btn-menu" onclick="showPage('menu')">固定メニュー</button>
+</nav>
+
+<div id="page-calendar" class="container">
+    <div class="calendar-nav">
+        <button class="arrow-btn" onclick="changeMonth(-1)">◀</button>
+        <h2 id="month-title">2024年3月</h2>
+        <button class="arrow-btn" onclick="changeMonth(1)">▶</button>
+    </div>
+    
+    <div class="calendar-grid" id="calendar-grid">
+        </div>
+</div>
+
+<div id="page-menu" class="container hidden">
+    <h3>筋トレメニュー (固定)</h3>
+    <textarea id="menu-text" placeholder="ここにメニューを入力してください..."></textarea>
+    <button class="save-btn" onclick="saveMenu()">メニューを保存</button>
+</div>
+
+<script>
+    const today = new Date();
+    let viewYear = today.getFullYear();
+    let viewMonth = today.getMonth();
+
+    const loadLog = () => JSON.parse(localStorage.getItem('trainingLog') || '{}');
+    const saveLog = (log) => localStorage.setItem('trainingLog', JSON.stringify(log));
+
+    function showPage(page) {
+        document.getElementById('page-calendar').classList.toggle('hidden', page !== 'calendar');
+        document.getElementById('page-menu').classList.toggle('hidden', page !== 'menu');
+        document.getElementById('btn-cal').classList.toggle('active', page === 'calendar');
+        document.getElementById('btn-menu').classList.toggle('active', page === 'menu');
+    }
+
+    function changeMonth(diff) {
+        viewMonth += diff;
+        if (viewMonth > 11) {
+            viewMonth = 0;
+            viewYear++;
+        } else if (viewMonth < 0) {
+            viewMonth = 11;
+            viewYear--;
+        }
+        
+        // 2100年制限
+        if (viewYear > 2100) { viewYear = 2100; viewMonth = 11; }
+        
+        generateCalendar();
+    }
+
+    function generateCalendar() {
+        const grid = document.getElementById('calendar-grid');
+        const title = document.getElementById('month-title');
+        const log = loadLog();
+        
+        grid.innerHTML = '';
+        title.innerText = `${viewYear}年 ${viewMonth + 1}月`;
+
+        // 曜日ラベル追加
+        const dows = ['日', '月', '火', '水', '木', '金', '土'];
+        dows.forEach(d => grid.innerHTML += `<div class="dow">${d}</div>`);
+
+        const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+        for (let i = 0; i < firstDay; i++) {
+            grid.innerHTML += '<div></div>';
+        }
+
+        for (let d = 1; d <= daysInMonth; d++) {
+            // 月と日の桁数を揃える (YYYY-MM-DD)
+            const m = String(viewMonth + 1).padStart(2, '0');
+            const day = String(d).padStart(2, '0');
+            const dateStr = `${viewYear}-${m}-${day}`;
+            
+            const isChecked = log[dateStr] ? 'checked' : '';
+            const isToday = (d === today.getDate() && viewMonth === today.getMonth() && viewYear === today.getFullYear()) ? 'today' : '';
+
+            grid.innerHTML += `
+                <div class="day-box ${isToday}">
+                    <span class="day-num">${d}</span>
+                    <input type="checkbox" onchange="toggleCheck('${dateStr}', this.checked)" ${isChecked}>
+                </div>
+            `;
+        }
+    }
+
+    function toggleCheck(date, checked) {
+        const log = loadLog();
+        if (checked) log[date] = true;
+        else delete log[date];
+        saveLog(log);
+    }
+
+    function saveMenu() {
+        localStorage.setItem('trainingMenu', document.getElementById('menu-text').value);
+        alert('保存しました！');
+    }
+
+    window.onload = () => {
+        generateCalendar();
+        document.getElementById('menu-text').value = localStorage.getItem('trainingMenu') || '';
+    };
+</script>
+
+</body>
+</html>

@@ -2,245 +2,135 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>筋トレ一生継続チェッカー</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>筋トレ2100</title>
     <style>
-        :root {
-            --primary: #4a90e2;
-            --success: #2ecc71;
-            --bg: #f4f7f6;
-            --text: #333;
+        :root { --primary: #5856d6; --success: #34c759; --bg: #ffffff; --card: #f2f2f7; }
+        body { font-family: -apple-system, sans-serif; background-color: var(--bg); margin: 0; padding-bottom: 80px; }
+        header { padding: 60px 20px 20px; background: var(--card); text-align: center; }
+        .container { padding: 15px; max-width: 500px; margin: auto; }
+        
+        /* カレンダー設定 */
+        .calendar-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; background: var(--card); padding: 10px; border-radius: 15px; }
+        .dow { font-size: 10px; color: #888; text-align: center; }
+        .day-box { aspect-ratio: 1/1; background: white; border-radius: 10px; display: flex; flex-direction: column; justify-content: center; align-items: center; font-size: 12px; }
+        .day-box.today { border: 2px solid var(--primary); }
+        
+        input[type="checkbox"] { appearance: none; width: 24px; height: 24px; border: 2px solid #ddd; border-radius: 6px; }
+        input[type="checkbox"]:checked { background-color: var(--success); border-color: var(--success); }
+        input[type="checkbox"]:checked::after { content: '✓'; color: white; display: block; text-align: center; }
+        
+        /* ナビゲーション */
+        nav { position: fixed; bottom: 0; width: 100%; background: rgba(255,255,255,0.9); backdrop-filter: blur(10px); display: flex; border-top: 1px solid #ddd; padding-bottom: env(safe-area-inset-bottom); z-index: 1000; }
+        .nav-btn { flex: 1; border: none; background: none; padding: 15px; color: #888; font-size: 16px; }
+        .nav-btn.active { color: var(--primary); font-weight: bold; }
+        
+        /* ★メニュー欄の調整：高さを大幅にアップ★ */
+        #page-menu { 
+            display: flex; 
+            flex-direction: column; 
+            min-height: calc(100vh - 120px); /* 画面の高さに合わせる */
         }
-
-        body {
-            font-family: 'Helvetica Neue', Arial, sans-serif;
-            background-color: var(--bg);
-            color: var(--text);
-            margin: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
+        textarea { 
+            width: 100%; 
+            flex-grow: 1; /* 余っているスペースをすべて使う */
+            min-height: 450px; /* 最低でもこれくらいは確保 */
+            border: 2px solid var(--card); 
+            background: var(--card); 
+            border-radius: 15px; 
+            padding: 15px; 
+            font-size: 16px; 
+            line-height: 1.5;
+            box-sizing: border-box; 
+            outline: none;
         }
+        textarea:focus { border-color: var(--primary); background: #fff; }
 
-        nav {
-            background: #fff;
-            width: 100%;
-            padding: 1rem;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-            display: flex;
-            justify-content: center;
-            gap: 15px;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-
-        .nav-btn {
-            background: none;
-            border: 2px solid var(--primary);
-            color: var(--primary);
-            padding: 8px 12px;
-            border-radius: 20px;
-            cursor: pointer;
-            font-weight: bold;
-            font-size: 0.9rem;
-        }
-
-        .nav-btn.active {
-            background: var(--primary);
-            color: white;
-        }
-
-        .container {
-            max-width: 600px;
-            width: 90%;
-            margin: 15px auto;
-            background: white;
-            padding: 20px;
-            border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-            box-sizing: border-box;
-        }
-
-        .hidden { display: none; }
-
-        /* カレンダー操作エリア */
-        .calendar-nav {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-        }
-
-        .arrow-btn {
-            background: #eee;
-            border: none;
-            padding: 10px 15px;
-            border-radius: 8px;
-            font-size: 1.2rem;
-            cursor: pointer;
-        }
-
-        .calendar-grid {
-            display: grid;
-            grid-template-columns: repeat(7, 1fr);
-            gap: 8px;
-        }
-
-        .day-box {
-            border: 1px solid #f0f0f0;
-            border-radius: 8px;
-            padding: 8px 0;
-            text-align: center;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 4px;
-        }
-
-        .day-box.today {
-            border: 2px solid var(--primary);
-            background: #eef6ff;
-        }
-
-        .day-num { font-weight: bold; font-size: 0.8rem; }
-
-        input[type="checkbox"] {
-            width: 22px;
-            height: 22px;
-            margin: 0;
-        }
-
-        /* 曜日ラベル */
-        .dow { font-size: 0.7rem; color: #999; font-weight: bold; margin-bottom: 5px; }
-
-        /* メニュー設定 */
-        textarea {
-            width: 100%;
-            height: 250px;
-            padding: 12px;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-            font-size: 1rem;
-            box-sizing: border-box;
-        }
-
-        .save-btn {
-            display: block;
-            width: 100%;
-            margin-top: 15px;
-            padding: 15px;
-            background: var(--success);
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-size: 1rem;
-            font-weight: bold;
-        }
+        .hidden { display: none !important; }
+        button.save-btn { width: 100%; background: var(--primary); color: white; border: none; padding: 18px; border-radius: 15px; margin-top: 15px; font-size: 18px; font-weight: bold; }
     </style>
 </head>
 <body>
 
-<nav>
-    <button class="nav-btn active" id="btn-cal" onclick="showPage('calendar')">カレンダー</button>
-    <button class="nav-btn" id="btn-menu" onclick="showPage('menu')">固定メニュー</button>
-</nav>
+<header id="header-title"><h2 id="month-label"></h2></header>
 
 <div id="page-calendar" class="container">
     <div class="calendar-nav">
-        <button class="arrow-btn" onclick="changeMonth(-1)">◀</button>
-        <h2 id="month-title">2024年3月</h2>
-        <button class="arrow-btn" onclick="changeMonth(1)">▶</button>
+        <button onclick="changeMonth(-1)">◀ 前月</button>
+        <button onclick="changeMonth(1)">翌月 ▶</button>
     </div>
-    
-    <div class="calendar-grid" id="calendar-grid">
-        </div>
+    <div class="calendar-grid" id="calendar-grid"></div>
 </div>
 
 <div id="page-menu" class="container hidden">
-    <h3>筋トレメニュー (固定)</h3>
-    <textarea id="menu-text" placeholder="ここにメニューを入力してください..."></textarea>
-    <button class="save-btn" onclick="saveMenu()">メニューを保存</button>
+    <h3 style="margin-top:0;">筋トレメニュー</h3>
+    <textarea id="menu-text" placeholder="例：&#13;腕立て 20回×3&#13;腹筋 30回×3&#13;スクワット 50回"></textarea>
+    <button class="save-btn" onclick="saveMenu()">内容を保存する</button>
 </div>
 
-<script>
-    const today = new Date();
-    let viewYear = today.getFullYear();
-    let viewMonth = today.getMonth();
+<nav>
+    <button class="nav-btn active" id="btn-cal" onclick="showPage('calendar')">記録</button>
+    <button class="nav-btn" id="btn-menu" onclick="showPage('menu')">メニュー</button>
+</nav>
 
-    const loadLog = () => JSON.parse(localStorage.getItem('trainingLog') || '{}');
-    const saveLog = (log) => localStorage.setItem('trainingLog', JSON.stringify(log));
+<script>
+    let viewYear = new Date().getFullYear();
+    let viewMonth = new Date().getMonth();
 
     function showPage(page) {
         document.getElementById('page-calendar').classList.toggle('hidden', page !== 'calendar');
         document.getElementById('page-menu').classList.toggle('hidden', page !== 'menu');
         document.getElementById('btn-cal').classList.toggle('active', page === 'calendar');
         document.getElementById('btn-menu').classList.toggle('active', page === 'menu');
+        document.getElementById('header-title').style.display = (page === 'calendar' ? 'block' : 'none');
     }
 
     function changeMonth(diff) {
         viewMonth += diff;
-        if (viewMonth > 11) {
-            viewMonth = 0;
-            viewYear++;
-        } else if (viewMonth < 0) {
-            viewMonth = 11;
-            viewYear--;
-        }
-        
-        // 2100年制限
-        if (viewYear > 2100) { viewYear = 2100; viewMonth = 11; }
-        
+        if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+        else if (viewMonth < 0) { viewMonth = 11; viewYear--; }
         generateCalendar();
     }
 
     function generateCalendar() {
         const grid = document.getElementById('calendar-grid');
-        const title = document.getElementById('month-title');
-        const log = loadLog();
+        const log = JSON.parse(localStorage.getItem('trainingLog') || '{}');
+        document.getElementById('month-label').innerText = `${viewYear}年 ${viewMonth + 1}月`;
         
         grid.innerHTML = '';
-        title.innerText = `${viewYear}年 ${viewMonth + 1}月`;
-
-        // 曜日ラベル追加
-        const dows = ['日', '月', '火', '水', '木', '金', '土'];
-        dows.forEach(d => grid.innerHTML += `<div class="dow">${d}</div>`);
+        ['日','月','火','水','木','金','土'].forEach(d => grid.innerHTML += `<div class="dow">${d}</div>`);
 
         const firstDay = new Date(viewYear, viewMonth, 1).getDay();
         const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+        const todayStr = new Date().toISOString().split('T')[0];
 
-        for (let i = 0; i < firstDay; i++) {
-            grid.innerHTML += '<div></div>';
-        }
+        for (let i = 0; i < firstDay; i++) grid.innerHTML += '<div></div>';
 
         for (let d = 1; d <= daysInMonth; d++) {
-            // 月と日の桁数を揃える (YYYY-MM-DD)
-            const m = String(viewMonth + 1).padStart(2, '0');
-            const day = String(d).padStart(2, '0');
-            const dateStr = `${viewYear}-${m}-${day}`;
-            
+            const dateStr = `${viewYear}-${String(viewMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
             const isChecked = log[dateStr] ? 'checked' : '';
-            const isToday = (d === today.getDate() && viewMonth === today.getMonth() && viewYear === today.getFullYear()) ? 'today' : '';
+            const isToday = (dateStr === todayStr) ? 'today' : '';
 
             grid.innerHTML += `
                 <div class="day-box ${isToday}">
-                    <span class="day-num">${d}</span>
+                    <span>${d}</span>
                     <input type="checkbox" onchange="toggleCheck('${dateStr}', this.checked)" ${isChecked}>
-                </div>
-            `;
+                </div>`;
         }
     }
 
     function toggleCheck(date, checked) {
-        const log = loadLog();
-        if (checked) log[date] = true;
-        else delete log[date];
-        saveLog(log);
+        const log = JSON.parse(localStorage.getItem('trainingLog') || '{}');
+        if (checked) log[date] = true; else delete log[date];
+        localStorage.setItem('trainingLog', JSON.stringify(log));
     }
 
     function saveMenu() {
         localStorage.setItem('trainingMenu', document.getElementById('menu-text').value);
-        alert('保存しました！');
+        alert('メニューを保存しました！');
     }
 
     window.onload = () => {
@@ -248,6 +138,5 @@
         document.getElementById('menu-text').value = localStorage.getItem('trainingMenu') || '';
     };
 </script>
-
 </body>
 </html>
